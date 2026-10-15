@@ -16,19 +16,19 @@ Action **fimskiy--Evil-merge-detector/v0.1.5** was hardened automatically. 2 fin
 
 ### script-injection (severity: high)
 
-In action.yml, the `run:` block directly interpolates `${{ github.action_path }}` as a shell command string: `run: ${{ github.action_path }}/action/entrypoint.sh`. Per sub-rule (a), any `${{ ... }}` expression inside a `run:` block flows through YAML template substitution before the shell processes it, making it a script-injection risk. The safe alternative is to use the pre-set environment variable `$GITHUB_ACTION_PATH` instead.
+Sub-rule (a): A ${{ }} expression is directly interpolated inside a run: shell command string. The line `run: ${{ github.action_path }}/action/entrypoint.sh` embeds the github.action_path context value directly into the shell command before the shell ever sees it. Per the check rules, any ${{ ... }} expression inside a run: block is a script-injection finding regardless of which context it reads from.
 
 Locations:
 
-- `action.yml:43`
+- `action.yml:36`
 
 ### unpinned-uses (severity: high)
 
-The action.yml references `github/codeql-action/upload-sarif@v3`, which uses a mutable version tag (`@v3`) rather than a full 40-character commit SHA. This is vulnerable to supply-chain attacks if the tag is moved. It should be pinned to a specific SHA, e.g. `github/codeql-action/upload-sarif@<40-char-sha> # v3`.
+The step `uses: github/codeql-action/upload-sarif@v3` references a mutable version tag (@v3) rather than a pinned 40-character hex commit SHA. This means the action could be silently updated to a different (potentially malicious) version without any change to this file, creating a supply-chain risk.
 
 Locations:
 
-- `action.yml:52`
+- `action.yml:50`
 
 ## Iteration Notes
 
@@ -38,5 +38,5 @@ Locations:
 
 **Notes:**
 
-Fixed two findings in hardened/action/action.yml: (1) script-injection: replaced `${{ github.action_path }}/action/entrypoint.sh` with `$GITHUB_ACTION_PATH/action/entrypoint.sh` to avoid YAML template substitution of the expression in the run: block; (2) unpinned-uses: pinned `github/codeql-action/upload-sarif@v3` to its full commit SHA `9f759ee644a3e7c15c1390abf49868036c00067b` with `# v3` comment for readability.
+Fixed two findings in hardened/action/action.yml: (1) script-injection on line 36 — moved `${{ github.action_path }}` into the step's env block as ACTION_PATH and changed the run command to `"$ACTION_PATH/action/entrypoint.sh"`; (2) unpinned-uses on line 50 — pinned `github/codeql-action/upload-sarif@v3` to the full commit SHA `@ce5e7eeac396d720fe2d802714996c8ce561e311 # v3`.
 
