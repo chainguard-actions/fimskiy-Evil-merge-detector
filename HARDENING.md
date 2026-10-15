@@ -10,25 +10,25 @@
 
 **Harden Agent Version:** `2`
 
-Action **fimskiy--Evil-merge-detector/v0.1.9** was hardened automatically. 2 finding(s) were identified and resolved across 1 iteration(s).
+Action **fimskiy--Evil-merge-detector/v0.1.9** was hardened automatically. 2 finding(s) were identified and resolved across 2 iteration(s).
 
 ## Findings Fixed
 
 ### script-injection (severity: high)
 
-Sub-rule (a): A ${{ }} expression is directly interpolated inside a run: shell command string. In action.yml, the step 'Detect evil merges' uses `run: ${{ github.action_path }}/action/entrypoint.sh`. Any ${{ ... }} expression directly inside a run: block is a script-injection risk because the value is substituted into the shell command string before the shell parses it. The safe alternative is to use the $GITHUB_ACTION_PATH environment variable instead: `run: "$GITHUB_ACTION_PATH/action/entrypoint.sh"`
+Sub-rule (a): A ${{ }} expression is directly interpolated inside a run: shell command string. The step uses `run: ${{ github.action_path }}/action/entrypoint.sh`, which injects the github.action_path context value directly into the shell command before the shell ever sees it. Per the check rules, ANY ${{ ... }} expression inside a run: block is a script-injection finding regardless of which context it reads from.
 
 Locations:
 
-- `action.yml:14`
+- `action.yml:44`
 
 ### unpinned-uses (severity: high)
 
-The action uses an unpinned tag reference `github/codeql-action/upload-sarif@v3` instead of a full 40-character commit SHA. Mutable tags can be moved to point to different (potentially malicious) commits, enabling supply-chain attacks. Pin to a specific SHA, e.g. `github/codeql-action/upload-sarif@<40-char-sha> # v3`.
+The action references `github/codeql-action/upload-sarif@v3`, which is pinned to a mutable version tag (`@v3`) rather than an immutable 40-character commit SHA. This exposes the action to supply-chain attacks if the tag is moved or the upstream repository is compromised. It should be pinned to a full SHA, e.g. `github/codeql-action/upload-sarif@<40-char-sha> # v3`.
 
 Locations:
 
-- `action.yml:47`
+- `action.yml:52`
 
 ## Iteration Notes
 
@@ -38,5 +38,15 @@ Locations:
 
 **Notes:**
 
-Fixed two findings in hardened/action/action.yml: (1) script-injection: replaced `${{ github.action_path }}/action/entrypoint.sh` with `"$GITHUB_ACTION_PATH/action/entrypoint.sh"` to use the safe environment variable instead of direct expression interpolation; (2) unpinned-uses: pinned `github/codeql-action/upload-sarif@v3` to the full commit SHA `9f759ee644a3e7c15c1390abf49868036c00067b # v3`.
+Fixed two findings in hardened/action/action.yml:
+1. script-injection (line 44): Moved `${{ github.action_path }}` out of the `run:` shell string into an env var `ACTION_PATH: ${{ github.action_path }}`, then referenced it as `$ACTION_PATH/action/entrypoint.sh` in the run command.
+2. unpinned-uses (line 52): Pinned `github/codeql-action/upload-sarif@v3` to the full commit SHA `@ce5e7eeac396d720fe2d802714996c8ce561e311 # v3`.
+
+### Iteration 2
+
+**Fixes applied:** script-injection
+
+**Notes:**
+
+Fixed the unquoted $ACTION_PATH expansion in the 'Detect evil merges' step's run: block. Changed the YAML string from double-quoted `"$ACTION_PATH/action/entrypoint.sh"` (where the double-quotes are YAML delimiters, leaving the shell expansion unquoted) to single-quoted `'"$ACTION_PATH/action/entrypoint.sh"'` (where the YAML single-quotes are the YAML delimiters, and the double-quotes become literal shell quotes protecting the $ACTION_PATH expansion).
 
