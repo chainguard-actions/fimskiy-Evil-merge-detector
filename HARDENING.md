@@ -10,25 +10,25 @@
 
 **Harden Agent Version:** `2`
 
-Action **fimskiy--Evil-merge-detector/v0.1.5** was hardened automatically. 2 finding(s) were identified and resolved across 1 iteration(s).
+Action **fimskiy--Evil-merge-detector/v0.1.5** was hardened automatically. 2 finding(s) were identified and resolved across 2 iteration(s).
 
 ## Findings Fixed
 
 ### script-injection (severity: high)
 
-Sub-rule (a): A ${{ }} expression is directly interpolated inside a run: shell command string. The line `run: ${{ github.action_path }}/action/entrypoint.sh` embeds the github.action_path context value directly into the shell command before the shell ever sees it. Per the check rules, any ${{ ... }} expression inside a run: block is a script-injection finding regardless of which context it reads from.
+Sub-rule (a): a GitHub Actions expression is placed directly in a run: block in the composite step 'Detect evil merges'. Offending line: `run: ${{ github.action_path }}/action/entrypoint.sh`. Fix: use the shell variable instead, quoted: `run: "$GITHUB_ACTION_PATH/action/entrypoint.sh"`.
 
 Locations:
 
-- `action.yml:36`
+- `action.yml:42`
 
 ### unpinned-uses (severity: high)
 
-The step `uses: github/codeql-action/upload-sarif@v3` references a mutable version tag (@v3) rather than a pinned 40-character hex commit SHA. This means the action could be silently updated to a different (potentially malicious) version without any change to this file, creating a supply-chain risk.
+A composite action step points to a tag, not a full commit SHA: `uses: github/codeql-action/upload-sarif@v3`. Pin it to a 40-character commit SHA.
 
 Locations:
 
-- `action.yml:50`
+- `action.yml:53`
 
 ## Iteration Notes
 
@@ -38,5 +38,13 @@ Locations:
 
 **Notes:**
 
-Fixed two findings in hardened/action/action.yml: (1) script-injection on line 36 — moved `${{ github.action_path }}` into the step's env block as ACTION_PATH and changed the run command to `"$ACTION_PATH/action/entrypoint.sh"`; (2) unpinned-uses on line 50 — pinned `github/codeql-action/upload-sarif@v3` to the full commit SHA `@ce5e7eeac396d720fe2d802714996c8ce561e311 # v3`.
+Changed the 'Detect evil merges' step to run: '"$GITHUB_ACTION_PATH/action/entrypoint.sh"', which runs the script from the quoted env variable instead of the ${{ github.action_path }} expression (shell is bash). Pinned github/codeql-action/upload-sarif to 4bfa242aa49c5f7c6770b98670d354a7dfac05f8 # v3.
+
+### Iteration 2
+
+**Fixes applied:** invalid-yaml
+
+**Notes:**
+
+Fixed the broken 'Upload SARIF' step in action.yml. The action path was misspelled ('codeql-action/upupload-sarif', now 'codeql-action/upload-sarif'). The 'with:' key had been joined onto the end of the 'uses:' line after the '# v3' comment, and it is back on its own line. The pinned SHA 4bfa242aa49c5f7c6770b98670d354a7dfac05f8 matches the v3 tag.
 
