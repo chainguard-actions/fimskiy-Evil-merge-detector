@@ -16,15 +16,15 @@ Action **fimskiy--Evil-merge-detector/v0.1.9** was hardened automatically. 2 fin
 
 ### script-injection (severity: high)
 
-Sub-rule (a): a GitHub Actions expression is placed directly inside a run: block. Offending line: `run: ${{ github.action_path }}/action/entrypoint.sh`. Fix: use the $GITHUB_ACTION_PATH env var in double quotes instead: `run: "$GITHUB_ACTION_PATH/action/entrypoint.sh"`.
+Rule (a): A GitHub Actions expression is put straight into the composite step's run: script: `run: ${{ github.action_path }}/action/entrypoint.sh`. The value is substituted into the script before bash parses it. Fix: use the env var instead and quote it: `run: "$GITHUB_ACTION_PATH/action/entrypoint.sh"`.
 
 Locations:
 
-- `action.yml:41`
+- `action.yml:42`
 
 ### unpinned-uses (severity: high)
 
-A composite step points to a tag, not a full commit SHA: `uses: github/codeql-action/upload-sarif@v3`. Fix: pin it to a 40-character commit SHA.
+The composite action step uses a mutable tag instead of a full 40-character commit SHA: `uses: github/codeql-action/upload-sarif@v3`.
 
 Locations:
 
@@ -38,8 +38,5 @@ Locations:
 
 **Notes:**
 
-I changed one step and one action reference in action.yml. I haven't run the action to test either change.
-
-1. **Script injection:** The step that ran `${{ github.action_path }}/action/entrypoint.sh` now runs `"$GITHUB_ACTION_PATH/action/entrypoint.sh"`. The step uses `shell: bash`, so this way of reading the variable works there. The double-quoted path is wrapped in single quotes so the YAML file reads it as plain text.
-2. **Unpinned action:** `github/codeql-action/upload-sarif@v3` now points to commit `4bfa242aa49c5f7c6770b98670d354a7dfac05f8`, which is the commit the `v3` tag resolved to when I looked it up. A `# v3` comment marks which version it is.
+Changed the scan step's run line in action.yml so it uses the quoted env var "$GITHUB_ACTION_PATH/action/entrypoint.sh" instead of the inline ${{ github.action_path }} expression. Pinned github/codeql-action/upload-sarif to the full commit SHA 74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6, kept the tag as a '# v3' comment, and looked up the SHA with lookup_action_sha. I read the first part of entrypoint.sh and searched the rest: it downloads releases from the fixed upstream repo fimskiy/evil-merge-detector and never reads the mirror's ref or repository, so it needed no change. Nothing was run to test the changes.
 
