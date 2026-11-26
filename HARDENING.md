@@ -10,21 +10,21 @@
 
 **Harden Agent Version:** `2`
 
-Action **fimskiy--Evil-merge-detector/v0.1.0** was hardened automatically. 2 finding(s) were identified and resolved across 2 iteration(s).
+Action **fimskiy--Evil-merge-detector/v0.1.0** was hardened automatically. 2 finding(s) were identified and resolved across 1 iteration(s).
 
 ## Findings Fixed
 
 ### script-injection (severity: high)
 
-Sub-rule (a): the 'Detect evil merges' step puts an expression directly in its run: command: `run: ${{ github.action_path }}/action/entrypoint.sh`. The expression is filled in before the shell runs. To fix it, use "$GITHUB_ACTION_PATH/action/entrypoint.sh" instead.
+Rule (a): a GitHub Actions expression is placed directly in a run: block in action.yml: `run: ${{ github.action_path }}/action/entrypoint.sh`. The template is filled in before bash parses the line, so any shell metacharacters in the path would be executed. Fix: use the runner-provided env var and quote it, e.g. `run: "$GITHUB_ACTION_PATH/action/entrypoint.sh"`.
 
 Locations:
 
-- `action.yml:41`
+- `action.yml:42`
 
 ### unpinned-uses (severity: high)
 
-A composite step refers to an action by a tag, not a full commit SHA: `uses: github/codeql-action/upload-sarif@v3`.
+A composite step in action.yml references an action by a mutable tag instead of a full 40-character commit SHA: `uses: github/codeql-action/upload-sarif@v3`. Pin it to a commit SHA, with a comment giving the tag.
 
 Locations:
 
@@ -38,13 +38,5 @@ Locations:
 
 **Notes:**
 
-Replaced the inline ${{ github.action_path }} in run: with the quoted "$GITHUB_ACTION_PATH/action/entrypoint.sh" (shell: bash). Pinned github/codeql-action/upload-sarif to 4bfa242aa49c5f7c6770b98670d354a7dfac05f8 # v3.
-
-### Iteration 2
-
-**Fixes applied:** script-injection
-
-**Notes:**
-
-In action.yml, replaced `run: ${{ github.action_path }}/action/entrypoint.sh` with `run: '"$GITHUB_ACTION_PATH/action/entrypoint.sh"'` (shell: bash). The script is still invoked directly, the same way as upstream.
+action.yml: replaced `run: ${{ github.action_path }}/action/entrypoint.sh` with a quoted runner env var path `"$GITHUB_ACTION_PATH/action/entrypoint.sh"` (shell: bash). Pinned github/codeql-action/upload-sarif@v3 to 74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3. entrypoint.sh downloads from a hardcoded upstream repo, so no mirror-ref changes needed.
 
